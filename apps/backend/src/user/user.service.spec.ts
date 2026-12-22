@@ -3,7 +3,7 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { Model } from 'mongoose';
 
 import { User, UserDocument } from '@nbw/database';
-import { type CreateUser, type UserIndexPageQueryInput } from '@nbw/validation';
+import { type CreateUser, type UserIndexQuery } from '@nbw/validation';
 
 import { UserService } from './user.service';
 
@@ -98,7 +98,7 @@ describe('UserService', () => {
 
   describe('getUserPaginated', () => {
     it('should return paginated users', async () => {
-      const query: UserIndexPageQueryInput = {
+      const query: UserIndexQuery = {
         page: 1,
         limit: 10,
         sort: 'createdAt',
@@ -129,7 +129,7 @@ describe('UserService', () => {
     });
 
     it('should apply email filter when provided', async () => {
-      const query: UserIndexPageQueryInput = {
+      const query: UserIndexQuery = {
         page: 1,
         limit: 10,
         sort: 'createdAt',

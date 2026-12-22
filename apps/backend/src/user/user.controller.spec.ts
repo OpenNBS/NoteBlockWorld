@@ -1,5 +1,6 @@
 import { HttpException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
+import { ZodValidationPipe } from 'nestjs-zod';
 
 import type { UserDocument } from '@nbw/database';
 import type { UpdateUsernameDto, UserIndexQuery } from '@nbw/validation';
@@ -18,9 +19,10 @@ const mockUserService = {
 describe('UserController', () => {
   let userController: UserController;
   let userService: UserService;
+  let module: TestingModule;
 
   beforeEach(async () => {
-    const module: TestingModule = await Test.createTestingModule({
+    module = await Test.createTestingModule({
       controllers: [UserController],
       providers: [
         {
@@ -107,6 +109,32 @@ describe('UserController', () => {
 
       expect(result).toEqual(paginatedUsers);
       expect(userService.getUserPaginated).toHaveBeenCalledWith(query);
+    });
+  });
+
+  describe('GET /user validation', () => {
+    it('should coerce the query and reject invalid values with 400', async () => {
+      const app = module.createNestApplication();
+      app.useGlobalPipes(new ZodValidationPipe());
+      await app.listen(0, '127.0.0.1');
+
+      try {
+        const url = `${await app.getUrl()}/user`;
+        mockUserService.getUserPaginated.mockClear();
+        mockUserService.getUserPaginated.mockResolvedValueOnce({ users: [] });
+
+        expect((await fetch(`${url}?page=2`)).status).toBe(200);
+        expect(userService.getUserPaginated).toHaveBeenCalledWith({
+          page: 2,
+          sort: 'createdAt',
+          order: 'desc',
+        });
+
+        expect((await fetch(`${url}?order=true`)).status).toBe(400);
+        expect(userService.getUserPaginated).toHaveBeenCalledTimes(1);
+      } finally {
+        await app.close();
+      }
     });
   });
 

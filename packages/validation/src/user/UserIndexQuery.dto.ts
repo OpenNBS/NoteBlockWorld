@@ -1,9 +1,6 @@
 import { z } from 'zod';
 
-import {
-  pageQueryDTOSchema,
-  type PageQueryInput,
-} from '../common/PageQuery.dto';
+import { pageQueryDTOSchema } from '../common/PageQuery.dto';
 
 import { getUserSchema } from './GetUser.dto';
 
@@ -18,8 +15,3 @@ export const userIndexQuerySchema = pageQueryDTOSchema.extend({
 
 export type UserIndexQuery = z.output<typeof userIndexQuerySchema>;
 export type UserIndexQueryInput = z.input<typeof userIndexQuerySchema>;
-export type UserIndexPageQueryInput = PageQueryInput & {
-  email?: string;
-  id?: string;
-  username?: string;
-};

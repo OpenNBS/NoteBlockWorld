@@ -6,8 +6,7 @@ import { User, UserDocument } from '@nbw/database';
 import {
   type CreateUser,
   createUserSchema,
-  userIndexQuerySchema,
-  type UserIndexPageQueryInput,
+  type UserIndexQuery,
 } from '@nbw/validation';
 
 @Injectable()
@@ -78,16 +77,11 @@ export class UserService {
     return await this.userModel.findOne({ username });
   }
 
-  public async getUserPaginated(query: UserIndexPageQueryInput) {
-    const q = userIndexQuerySchema.parse(query);
-    const page = q.page;
-    const limit = q.limit ?? 10;
-    const sort = q.sort;
-    const normalizedOrder = q.order === 'asc';
-    const { email, id, username } = q;
+  public async getUserPaginated(query: UserIndexQuery) {
+    const { page, limit = 10, sort, order, email, id, username } = query;
 
     const skip = (page - 1) * limit;
-    const sortOrder = normalizedOrder ? 1 : -1;
+    const sortOrder = order === 'asc' ? 1 : -1;
     const mongoQuery: Record<string, string> = {};
 
     if (email) mongoQuery.email = email;

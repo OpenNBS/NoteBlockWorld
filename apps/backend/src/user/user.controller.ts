@@ -11,10 +11,10 @@ import {
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 
 import type { UserDocument } from '@nbw/database';
-import type { UserDto, UserIndexPageQueryInput } from '@nbw/validation';
+import type { UserDto } from '@nbw/validation';
 import { GetRequestToken, validateUser } from '@server/lib/GetRequestUser';
 
-import { UpdateUsernameBodyDto } from '../zod-dto';
+import { UpdateUsernameBodyDto, UserIndexQueryDto } from '../zod-dto';
 
 import { UserService } from './user.service';
 
@@ -28,7 +28,7 @@ export class UserController {
   @Get()
   @ApiTags('user')
   @ApiBearerAuth()
-  async getUserIndex(@Query() query: UserIndexPageQueryInput) {
+  async getUserIndex(@Query() query: UserIndexQueryDto) {
     return await this.userService.getUserPaginated(query);
   }
 
