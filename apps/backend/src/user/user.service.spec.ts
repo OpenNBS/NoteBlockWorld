@@ -114,6 +114,7 @@ describe('UserService', () => {
       };
 
       const mockFind = {
+        select: jest.fn().mockReturnThis(),
         sort: jest.fn().mockReturnThis(),
         skip: jest.fn().mockReturnThis(),
         limit: jest.fn().mockResolvedValue(users),
@@ -126,6 +127,12 @@ describe('UserService', () => {
 
       expect(result).toEqual(usersPage);
       expect(userModel.find).toHaveBeenCalledWith({});
+
+      const fields = mockFind.select.mock.calls[0][0].split(' ');
+      expect(fields).toContain('username');
+      for (const secret of ['email', 'singleUsePass', 'singleUsePassID']) {
+        expect(fields).not.toContain(secret);
+      }
     });
 
     it('should apply email filter when provided', async () => {
@@ -139,6 +146,7 @@ describe('UserService', () => {
       const users = [{ email: 'test@example.com' }] as UserDocument[];
 
       const mockFind = {
+        select: jest.fn().mockReturnThis(),
         sort: jest.fn().mockReturnThis(),
         skip: jest.fn().mockReturnThis(),
         limit: jest.fn().mockResolvedValue(users),

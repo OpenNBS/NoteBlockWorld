@@ -9,6 +9,10 @@ import {
   type UserIndexQuery,
 } from '@nbw/validation';
 
+/** `GET /user` is unauthenticated: never add emails or login secrets here. */
+const PUBLIC_USER_FIELDS =
+  'username publicName description profileImage socialLinks playCount loginStreak lastSeen createdAt';
+
 @Injectable()
 export class UserService {
   constructor(@InjectModel(User.name) private userModel: Model<User>) {}
@@ -90,6 +94,7 @@ export class UserService {
 
     const users = await this.userModel
       .find(mongoQuery)
+      .select(PUBLIC_USER_FIELDS)
       .sort({ [sort]: sortOrder })
       .skip(skip)
       .limit(limit);
