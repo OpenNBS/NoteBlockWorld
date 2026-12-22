@@ -1,4 +1,3 @@
-import type { RawBodyRequest } from '@nestjs/common';
 import {
   Body,
   Controller,
@@ -12,7 +11,6 @@ import {
   Patch,
   Post,
   Query,
-  Req,
   Res,
   UnauthorizedException,
   UploadedFile,
@@ -302,15 +300,13 @@ export class SongController {
   @UseGuards(AuthGuard('jwt-refresh'))
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Edit song info by ID' })
-  @ApiBody({ description: 'Upload Song' })
+  @ApiBody({ description: 'Upload Song', type: UploadSongBodyDto })
   public async patchSong(
     @Param() params: SongIdParamDto,
-    @Req() req: RawBodyRequest<Request>,
+    @Body() body: UploadSongBodyDto,
     @GetRequestToken() user: UserDocument | null,
   ): Promise<UploadSongResponseDto> {
     user = validateUser(user);
-    //TODO: Fix this weird type casting and raw body access
-    const body = req.body as unknown as UploadSongDto;
     return await this.songService.patchSong(params.id, body, user);
   }
 
@@ -369,7 +365,7 @@ export class SongController {
   @UseGuards(AuthGuard('jwt-refresh'))
   @ApiBearerAuth()
   @ApiConsumes('multipart/form-data')
-  @ApiBody({ description: 'Upload Song' })
+  @ApiBody({ description: 'Upload Song', type: UploadSongBodyDto })
   @UseInterceptors(FileInterceptor('file', SongController.multerConfig))
   @ApiOperation({
     summary: 'Upload a .nbs file and send the song data, creating a new song',

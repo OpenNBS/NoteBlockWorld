@@ -1,7 +1,8 @@
 import { HttpStatus, UnauthorizedException } from '@nestjs/common';
 import { AuthGuard } from '@nestjs/passport';
 import { Test, TestingModule } from '@nestjs/testing';
-import { Response } from 'express';
+import type { NextFunction, Request, Response } from 'express';
+import { ZodValidationPipe } from 'nestjs-zod';
 
 import type { UserDocument } from '@nbw/database';
 import {
@@ -40,12 +41,13 @@ const mockFileService = {};
 describe('SongController', () => {
   let songController: SongController;
   let songService: SongService;
+  let module: TestingModule;
 
   beforeEach(async () => {
     // Clear all mocks before each test
     jest.clearAllMocks();
 
-    const module: TestingModule = await Test.createTestingModule({
+    module = await Test.createTestingModule({
       controllers: [SongController],
       providers: [
         {
@@ -810,7 +812,7 @@ describe('SongController', () => {
   describe('patchSong', () => {
     it('should edit song info by ID', async () => {
       const id = 'test-id';
-      const req = { body: {} } as any;
+      const body = {} as UploadSongDto;
       const user: UserDocument = {
         _id: 'test-user-id',
       } as unknown as UserDocument;
@@ -818,24 +820,77 @@ describe('SongController', () => {
 
       mockSongService.patchSong.mockResolvedValueOnce(response);
 
-      const result = await songController.patchSong({ id }, req, user);
+      const result = await songController.patchSong({ id }, body, user);
 
       expect(result).toEqual(response);
-      expect(songService.patchSong).toHaveBeenCalledWith(id, req.body, user);
+      expect(songService.patchSong).toHaveBeenCalledWith(id, body, user);
     });
 
     it('should handle errors', async () => {
       const id = 'test-id';
-      const req = { body: {} } as any;
+      const body = {} as UploadSongDto;
       const user: UserDocument = {
         _id: 'test-user-id',
       } as unknown as UserDocument;
 
       mockSongService.patchSong.mockRejectedValueOnce(new Error('Error'));
 
-      await expect(songController.patchSong({ id }, req, user)).rejects.toThrow(
-        'Error',
-      );
+      await expect(
+        songController.patchSong({ id }, body, user),
+      ).rejects.toThrow('Error');
+    });
+  });
+
+  describe('PATCH /song/:id/edit validation', () => {
+    it('should accept a valid JSON body and reject an invalid one with 400', async () => {
+      const app = module.createNestApplication();
+      const user = { _id: 'test-user-id' };
+      app.use((req: Request, _res: Response, next: NextFunction) => {
+        Object.assign(req, { existingUser: user });
+        next();
+      });
+      app.useGlobalPipes(new ZodValidationPipe());
+      await app.listen(0, '127.0.0.1');
+
+      try {
+        const url = `${await app.getUrl()}/song/test-id/edit`;
+        const patch = (body: unknown) =>
+          fetch(url, {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(body),
+          });
+        // Same shape as the edit form payload: JSON values and no `file`
+        const body = {
+          allowDownload: true,
+          visibility: 'public',
+          title: 'Title',
+          originalAuthor: '',
+          description: '',
+          category: 'pop',
+          thumbnailData: {
+            zoomLevel: 3,
+            startTick: 0,
+            startLayer: 0,
+            backgroundColor: '#ffffff',
+          },
+          license: 'standard',
+          customInstruments: [],
+        };
+        mockSongService.patchSong.mockResolvedValueOnce({});
+
+        expect((await patch(body)).status).toBe(200);
+        expect(songService.patchSong).toHaveBeenCalledWith(
+          'test-id',
+          body,
+          user,
+        );
+
+        expect((await patch({ ...body, title: '' })).status).toBe(400);
+        expect(songService.patchSong).toHaveBeenCalledTimes(1);
+      } finally {
+        await app.close();
+      }
     });
   });
 
