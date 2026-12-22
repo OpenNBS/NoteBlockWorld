@@ -39,6 +39,10 @@ export const environmentVariablesSchema = z.object({
   WHITELISTED_USERS: z.string().optional(),
 
   DISCORD_WEBHOOK_URL: z.string(),
+
+  MAIL_TRANSPORT: z.string(),
+  MAIL_FROM: z.string(),
+
   COOKIE_EXPIRES_IN: durationString,
 });
 
