@@ -117,26 +117,19 @@ function transToGroupOption(options: Option[], groupBy?: string) {
     };
   }
 
-  const groupOption: GroupOption = {};
-  options.forEach((option) => {
-    const key = (option[groupBy] as string) || '';
-    if (!groupOption[key]) {
-      groupOption[key] = [];
-    }
-    groupOption[key].push(option);
-  });
-  return groupOption;
+  return Object.groupBy(
+    options,
+    (option) => (option[groupBy] as string) || '',
+  ) as GroupOption;
 }
 
 function removePickedOption(groupOption: GroupOption, picked: Option[]) {
-  const cloneOption = JSON.parse(JSON.stringify(groupOption)) as GroupOption;
-
-  for (const [key, value] of Object.entries(cloneOption)) {
-    cloneOption[key] = value.filter(
-      (val) => !picked.find((p) => p.value === val.value),
-    );
-  }
-  return cloneOption;
+  return Object.fromEntries(
+    Object.entries(groupOption).map(([key, value]) => [
+      key,
+      value.filter((val) => !picked.find((p) => p.value === val.value)),
+    ]),
+  );
 }
 
 function isOptionsExist(groupOption: GroupOption, targetOption: Option[]) {
